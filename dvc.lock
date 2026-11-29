@@ -1,0 +1,30 @@
+schema: '2.0'
+stages:
+  production_model:
+    cmd: python -m ml.production --seed 42
+    deps:
+    - path: data/processed/opcvm_features.csv
+      hash: md5
+      md5: 0e32a2f21689e6a295d08ee60bbf09dc
+      size: 23003065
+    - path: ml/benchmark.py
+      hash: md5
+      md5: a7967cb5bf3eabdbf46550885806d1f9
+      size: 26115
+    - path: ml/production.py
+      hash: md5
+      md5: 98ca9d54369622b315e3f478e837a4d7
+      size: 12286
+    - path: preprocessing/features.py
+      hash: md5
+      md5: b968b7cd17d42059077307302b063447
+      size: 9986
+    - path: reports/model_benchmark.csv
+      hash: md5
+      md5: 582a3c730049dcb61717cebe4bbe05fd
+      size: 229570
+    outs:
+    - path: models/production_model.joblib
+      hash: md5
+      md5: c6ee3b305b536bf1d2921a18f2393fa6
+      size: 50296332

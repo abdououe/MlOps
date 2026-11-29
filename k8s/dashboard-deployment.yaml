@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marocfinwatch-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: marocfinwatch-dashboard
+  template:
+    metadata:
+      labels:
+        app: marocfinwatch-dashboard
+    spec:
+      containers:
+        - name: dashboard
+          image: ghcr.io/abdououe/mlops/dashboard:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8501
+          readinessProbe:
+            httpGet:
+              path: /_stcore/health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /_stcore/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"

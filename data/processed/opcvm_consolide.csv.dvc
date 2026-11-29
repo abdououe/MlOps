@@ -1,0 +1,5 @@
+outs:
+- md5: 530c69f39af525019b9dfbfef9768812
+  size: 7308028
+  hash: md5
+  path: opcvm_consolide.csv

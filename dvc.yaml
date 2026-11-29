@@ -1,0 +1,11 @@
+stages:
+  production_model:
+    cmd: python -m ml.production --seed 42
+    deps:
+      - data/processed/opcvm_features.csv
+      - reports/model_benchmark.csv
+      - ml/production.py
+      - ml/benchmark.py
+      - preprocessing/features.py
+    outs:
+      - models/production_model.joblib

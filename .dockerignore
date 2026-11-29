@@ -1,0 +1,15 @@
+.git
+.venv
+.idea
+.dvc
+.dvcignore
+mlruns
+mlartifacts
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+__pycache__
+*.py[cod]
+tests
+OPCVM_*/
+resultats_debit_pluie.xlsx
