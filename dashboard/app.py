@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import json
+import os
 from pathlib import Path
 import sys
 from typing import Any
+from urllib import request
+from urllib.error import HTTPError, URLError
 
 import joblib
 import pandas as pd
@@ -17,6 +21,8 @@ if str(PROJECT_DIR) not in sys.path:
 
 from ml.production import DEFAULT_MODEL_PATH, predict_observation
 from preprocessing.features import build_features
+
+API_URL = os.environ.get("MAROCFINWATCH_API_URL", "").strip().rstrip("/")
 
 CONSOLIDATED_PATH = PROJECT_DIR / "data" / "processed" / "opcvm_consolide.csv"
 PREDICTIONS_PATH = PROJECT_DIR / "data" / "processed" / "opcvm_anomalies.csv"
@@ -216,18 +222,29 @@ with prediction_tab:
 
         if submitted:
             try:
-                result = predict_observation(
-                    production_bundle,
-                    consolidated,
-                    {
-                        "date": prediction_date.isoformat(),
-                        "categorie": series_key[0],
-                        "tableau": series_key[1],
-                        "indicateur": series_key[2],
-                        "valeur": prediction_value,
-                    },
-                )
-            except (ValueError, KeyError) as error:
+                payload = {
+                    "date": prediction_date.isoformat(),
+                    "categorie": series_key[0],
+                    "tableau": series_key[1],
+                    "indicateur": series_key[2],
+                    "valeur": prediction_value,
+                }
+                if API_URL:
+                    api_request = request.Request(
+                        f"{API_URL}/predict",
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with request.urlopen(api_request, timeout=15) as response:
+                        result = json.loads(response.read().decode("utf-8"))
+                else:
+                    result = predict_observation(
+                        production_bundle,
+                        consolidated,
+                        payload,
+                    )
+            except (ValueError, KeyError, HTTPError, URLError, TimeoutError) as error:
                 st.error(f"Prédiction impossible : {error}")
             else:
                 if result["anomalie"]:

@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marocfinwatch-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: marocfinwatch-api
+  template:
+    metadata:
+      labels:
+        app: marocfinwatch-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/abdououe/mlops/api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"

@@ -16,6 +16,9 @@ spec:
         - name: dashboard
           image: ghcr.io/abdououe/mlops/dashboard:latest
           imagePullPolicy: IfNotPresent
+          env:
+            - name: MAROCFINWATCH_API_URL
+              value: "http://marocfinwatch-api:8000"
           ports:
             - name: http
               containerPort: 8501
