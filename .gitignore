@@ -2,3 +2,5 @@ mlruns/
 mlflow.db
 mlflow.db-shm
 mlflow.db-wal
+__pycache__/
+*.py[cod]
