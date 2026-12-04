@@ -38,11 +38,28 @@ jobs:
         run: docker compose config --quiet
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.PUBLISH_IMAGES == 'true'
     needs: [test, docker-config]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify production artifacts are available
+        run: |
+          for file in \
+            data/processed/opcvm_consolide.csv \
+            data/processed/opcvm_anomalies.csv \
+            reports/model_benchmark.csv \
+            models/production_model.joblib
+          do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing $file. Restore the DVC artifacts before enabling image publication."
+              exit 1
+            fi
+          done
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

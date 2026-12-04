@@ -65,6 +65,7 @@ def log_benchmark_run(
             {
                 "project": "MarocFinWatch",
                 "evaluation": "synthetic_anomalies",
+                "model_role": "benchmark_summary",
             }
         )
         mlflow.log_params(
@@ -94,4 +95,40 @@ def log_benchmark_run(
 
         mlflow.log_artifact(str(report_path), artifact_path="reports")
         mlflow.log_artifact(str(predictions_path), artifact_path="predictions")
-        return active_run.info.run_id
+        benchmark_run_id = active_run.info.run_id
+
+    for model_name, model_report in report.groupby("modele", sort=True):
+        successful = model_report.loc[model_report["statut"].eq("ok")]
+        model_run_parameters = {
+            **parameters,
+            "model_name": str(model_name),
+            "observations": len(predictions),
+            "series": series_count,
+        }
+
+        with mlflow.start_run(run_name=f"benchmark-{model_name}"):
+            mlflow.set_tags(
+                {
+                    "project": "MarocFinWatch",
+                    "evaluation": "synthetic_anomalies",
+                    "model_role": "benchmark_candidate",
+                    "model_name": str(model_name),
+                    "benchmark_run_id": benchmark_run_id,
+                }
+            )
+            mlflow.log_params(
+                {name: str(value) for name, value in model_run_parameters.items()}
+            )
+            mlflow.log_metrics(
+                {
+                    "benchmark_trials": len(model_report),
+                    "series_succeeded": len(successful),
+                    "series_failed": len(model_report) - len(successful),
+                }
+            )
+            for column, metric_name in METRIC_COLUMNS.items():
+                values = pd.to_numeric(successful[column], errors="coerce").dropna()
+                if not values.empty:
+                    mlflow.log_metric(f"{metric_name}_macro", float(values.mean()))
+
+    return benchmark_run_id

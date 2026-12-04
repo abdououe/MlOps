@@ -40,6 +40,17 @@ class MlflowTrackingTests(unittest.TestCase):
                         "f1_synthetique": float("nan"),
                         "taux_alerte_non_modifie": float("nan"),
                     },
+                    {
+                        "categorie": "Actions",
+                        "tableau": "actif_net",
+                        "indicateur": "actif_net",
+                        "modele": "isolation_forest",
+                        "statut": "ok",
+                        "precision_synthetique": 0.75,
+                        "rappel_synthetique": 0.5,
+                        "f1_synthetique": 0.6,
+                        "taux_alerte_non_modifie": 0.08,
+                    },
                 ]
             )
             predictions = pd.DataFrame(
@@ -69,6 +80,8 @@ class MlflowTrackingTests(unittest.TestCase):
                 )
                 client = MlflowClient(tracking_uri=tracking_uri)
                 run = client.get_run(run_id)
+                experiment = client.get_experiment_by_name("mlflow-tracking-test")
+                experiment_runs = client.search_runs([experiment.experiment_id])
                 artifacts = client.list_artifacts(run_id)
                 report_artifacts = client.list_artifacts(run_id, "reports")
                 prediction_artifacts = client.list_artifacts(run_id, "predictions")
@@ -95,6 +108,24 @@ class MlflowTrackingTests(unittest.TestCase):
             self.assertEqual(
                 [artifact.path for artifact in prediction_artifacts],
                 ["predictions/opcvm_anomalies.csv"],
+            )
+            candidate_runs = [
+                candidate
+                for candidate in experiment_runs
+                if candidate.data.tags.get("model_role") == "benchmark_candidate"
+            ]
+            self.assertEqual(
+                {candidate.data.tags["model_name"] for candidate in candidate_runs},
+                {"random_forest_synthetic", "isolation_forest"},
+            )
+            isolation_forest_run = next(
+                candidate
+                for candidate in candidate_runs
+                if candidate.data.tags["model_name"] == "isolation_forest"
+            )
+            self.assertAlmostEqual(isolation_forest_run.data.metrics["f1_macro"], 0.6)
+            self.assertEqual(
+                isolation_forest_run.data.tags["benchmark_run_id"], run_id
             )
 
 

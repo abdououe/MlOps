@@ -17,7 +17,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
-from ml.production import DEFAULT_MODEL_PATH, predict_observation
+from ml.production import DEFAULT_MODEL_PATH, UnknownSeriesError, predict_observation
 
 MODEL_PATH = Path(os.environ.get("MAROCFINWATCH_MODEL_PATH", str(DEFAULT_MODEL_PATH)))
 CONSOLIDATED_PATH = PROJECT_DIR / "data" / "processed" / "opcvm_consolide.csv"
@@ -92,5 +92,7 @@ def predict(request: PredictionRequest) -> dict[str, Any]:
                 "valeur": request.valeur,
             },
         )
+    except UnknownSeriesError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error

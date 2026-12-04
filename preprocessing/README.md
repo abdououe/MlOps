@@ -75,10 +75,15 @@ Installer les dépendances puis lancer le benchmark :
 .\.venv\Scripts\python.exe -m ml.benchmark
 ```
 
-Chaque exécution crée une run dans l'expérience MLflow `marocfinwatch-opcvm`
-(stockée dans `mlflow.db`, avec les artefacts dans `mlruns/` par défaut).
-Elle enregistre la configuration, les métriques agrégées par modèle et les CSV
-du benchmark et des prédictions.
+Chaque exécution crée une run récapitulative dans l'expérience MLflow
+`marocfinwatch-opcvm` (stockée dans `mlflow.db`, avec les artefacts dans
+`mlruns/` par défaut), ainsi qu'une run de comparaison distincte pour chaque
+algorithme évalué. Les runs de comparaison portent la métrique F1, la précision,
+le rappel et le taux d'alertes dans des champs communs, ce qui facilite leur
+comparaison dans l'interface MLflow. Elles servent uniquement à visualiser les
+résultats du benchmark : elles ne remplacent pas et ne publient pas de modèle de
+production. La run récapitulative conserve la configuration, les métriques
+agrégées et les CSV du benchmark et des prédictions.
 Le pipeline complet `preprocessing.refresh_ammc` journalise également sa run.
 Pour ouvrir l'interface locale :
 
@@ -171,6 +176,22 @@ pas les archives brutes, MLflow ni le cache DVC. Les versions des dépendances
 de l'image sont fixées dans `requirements-app.txt` pour correspondre à celles
 utilisées pour sérialiser le modèle. La version actuelle sert le dashboard
 localement; elle ne publie pas l'application sur Internet.
+
+Le workflow GitHub Actions valide les tests et la configuration Docker. La
+publication GHCR est volontairement désactivée par défaut, car les fichiers
+volumineux du modèle et des données sont suivis par DVC et aucun stockage
+distant n'est configuré. Elle ne doit être activée avec la variable de dépôt
+`PUBLISH_IMAGES=true` qu'après avoir configuré un stockage DVC et une étape CI
+qui restaure ces artefacts.
+
+## API FastAPI et erreurs HTTP
+
+Docker Compose démarre l'API FastAPI sur `http://localhost:8000`. Sa
+documentation interactive est disponible sur `http://localhost:8000/docs`.
+Les réponses utilisent les codes HTTP standards : `200` pour une requête
+réussie, `404` lorsqu'aucun modèle n'existe pour la série demandée, et `422`
+lorsque le corps de la requête est invalide ou ne peut pas être traité. Le code
+`420` n'est pas un code HTTP standard et n'est pas utilisé par cette API.
 
 Les modèles sont ajustés séparément pour chaque série
 catégorie/tableau/indicateur. Le découpage est chronologique : entraînement sur

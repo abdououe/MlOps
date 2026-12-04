@@ -32,6 +32,10 @@ MODEL_VERSION = 1
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "production_model.joblib"
 
 
+class UnknownSeriesError(ValueError):
+    """Raised when no production model exists for an OPCVM series."""
+
+
 def select_best_supervised_model(report: pd.DataFrame) -> tuple[str, float]:
     """Choose the supervised model with the highest macro synthetic F1."""
     required = {"modele", "statut", "f1_synthetique"}
@@ -172,7 +176,7 @@ def predict_observation(
     series_key = (category, table, indicator)
     model_entry = bundle["series_models"].get(series_key)
     if model_entry is None:
-        raise ValueError(
+        raise UnknownSeriesError(
             "Aucun modèle de production n'est disponible pour cette série."
         )
 
